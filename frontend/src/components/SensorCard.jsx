@@ -39,25 +39,25 @@ export default function SensorCard({ sensor, trusted, busy, onToggle, onDelete }
         <div className="min-w-0">
           <div className="text-[#94A3B8]">Physical</div>
           <div className="text-[#F8FAFC] font-semibold truncate">
-            {trusted ? `${formatValue(trusted.raw_value)} ${unit}` : "—"}
+            {trusted && trusted.raw_value != null ? `${formatValue(trusted.raw_value)} ${unit}` : "—"}
           </div>
         </div>
         <div className="min-w-0">
           <div className="text-[#94A3B8]">Trusted</div>
           <div className="text-[#F8FAFC] font-semibold truncate">
-            {trusted ? `${formatValue(trusted.trusted_value)} ${unit}` : "—"}
+            {trusted && trusted.trusted_value != null ? `${formatValue(trusted.trusted_value)} ${unit}` : "—"}
           </div>
         </div>
         <div className="min-w-0">
           <div className="text-[#94A3B8]">Source</div>
-          {trusted ? <StatusBadge status={trusted.source} /> : <span className="text-[#94A3B8]">—</span>}
+          {trusted && trusted.source ? <StatusBadge status={trusted.source} /> : <span className="text-[#94A3B8]">—</span>}
         </div>
       </div>
 
       <div className="mt-3 text-[11px] text-[#94A3B8] flex flex-wrap gap-x-3 gap-y-0.5">
         <span>Node: {s.node_id || "—"}</span>
         <span>Location: {s.location}</span>
-        <span>Updated: {trusted ? timeAgo(trusted.timestamp) : "never"}</span>
+        <span>Updated: {trusted && trusted.timestamp ? timeAgo(trusted.timestamp) : "never"}</span>
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-base-border pt-1">

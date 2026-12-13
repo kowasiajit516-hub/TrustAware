@@ -14,7 +14,15 @@ import {
   enableSensor,
   disableSensor,
   getLatestTrustedReading,
+  getLatestReading,
 } from "../api/client.js";
+
+// The raw-reading endpoint returns timestamps without a timezone (e.g. "2026-12-13T12:05:37"), which the
+// browser would read as local time. The backend stores UTC, so mark it as UTC before timeAgo() uses it.
+function asUtc(ts) {
+  if (!ts || typeof ts !== "string") return ts ?? null;
+  return /(Z|[+-]\d{2}:?\d{2})$/i.test(ts) ? ts : `${ts}Z`;
+}
 
 export default function Sensors() {
   const { data: sensors, reload } = usePolling(() => listSensors(), [], 5000);
@@ -30,10 +38,27 @@ export default function Sensors() {
   const { data: trustedBySensor } = usePolling(
     async () => {
       const ids = cardSensorIds ? cardSensorIds.split(",") : [];
-      const results = await Promise.allSettled(ids.map((id) => getLatestTrustedReading(id)));
+      const [trustedRes, rawRes] = await Promise.all([
+        Promise.allSettled(ids.map((id) => getLatestTrustedReading(id))),
+        Promise.allSettled(ids.map((id) => getLatestReading(id))),
+      ]);
       const map = {};
       ids.forEach((id, i) => {
-        map[id] = results[i].status === "fulfilled" ? results[i].value : null;
+        const t = trustedRes[i].status === "fulfilled" ? trustedRes[i].value : null;
+        const r = rawRes[i].status === "fulfilled" ? rawRes[i].value : null;
+        // Use the trusted reading when the pipeline has produced one; otherwise fall back to the
+        // plain latest reading so Physical / Updated are not blank. Trusted and Source stay empty
+        // until a real trusted value exists - nothing is invented.
+        map[id] =
+          t ??
+          (r
+            ? {
+                raw_value: r.raw_value ?? r.value ?? null,
+                trusted_value: null,
+                source: null,
+                timestamp: asUtc(r.timestamp ?? r.created_at ?? null),
+              }
+            : null);
       });
       return map;
     },
